@@ -1,0 +1,64 @@
+name: Update Dev Image Tag
+
+on:
+  workflow_call:
+    inputs:
+      service:
+        description: "Service key in envs/dev/values.yaml (gameserver, gateway, pgbouncer, worker)"
+        required: true
+        type: string
+      image_tag:
+        description: "New Docker Hub image tag"
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      service:
+        description: "Service to update"
+        required: true
+        type: choice
+        options:
+          - gameserver
+          - gateway
+          - pgbouncer
+          - worker
+          - livekit-sfu
+      image_tag:
+        description: "New Docker Hub image tag"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  update-dev:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install yq
+        uses: mikefarah/yq@v4
+
+      - name: Update image tag in envs/dev/values.yaml
+        env:
+          SERVICE: ${{ inputs.service }}
+          TAG: ${{ inputs.image_tag }}
+        run: |
+          yq -i '.[env(SERVICE)].image.tag = env(TAG)' envs/dev/values.yaml
+
+      - name: Commit and push change
+        env:
+          SERVICE: ${{ inputs.service }}
+          TAG: ${{ inputs.image_tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add envs/dev/values.yaml
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "chore(dev): bump ${SERVICE} image tag to ${TAG}"
+          git push
+

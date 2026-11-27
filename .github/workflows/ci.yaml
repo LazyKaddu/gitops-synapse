@@ -1,0 +1,43 @@
+name: Helm CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "charts/**"
+      - "envs/**"
+      - ".github/workflows/ci.yaml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "charts/**"
+      - "envs/**"
+
+jobs:
+  lint-and-template:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.16.0
+
+      - name: Build chart dependencies
+        run: |
+          for sub in gameserver gateway pgbouncer worker livekit-sfu; do
+            helm dependency build "charts/synapse/charts/$sub"
+          done
+          helm dependency build charts/synapse
+
+      - name: Lint and render all environments
+        run: |
+          for env in dev staging prod; do
+            echo "=== Validating $env ==="
+            helm lint charts/synapse -f "envs/$env/values.yaml"
+            helm template "synapse-$env" charts/synapse \
+              --namespace "synapse-$env" \
+              -f "envs/$env/values.yaml" > "/tmp/rendered-$env.yaml"
+          done
+

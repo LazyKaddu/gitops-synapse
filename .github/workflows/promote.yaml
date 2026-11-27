@@ -1,0 +1,64 @@
+name: Promote Environment
+
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        description: "Service to promote"
+        required: true
+        type: choice
+        options:
+          - gameserver
+          - gateway
+          - pgbouncer
+          - worker
+          - livekit-sfu
+      source_env:
+        description: "Source environment"
+        required: true
+        type: choice
+        options:
+          - dev
+          - staging
+      target_env:
+        description: "Target environment"
+        required: true
+        type: choice
+        options:
+          - staging
+          - prod
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install yq
+        uses: mikefarah/yq@v4
+
+      - name: Copy image tag from source to target
+        id: tag
+        env:
+          SERVICE: ${{ inputs.service }}
+          SRC: ${{ inputs.source_env }}
+          DST: ${{ inputs.target_env }}
+        run: |
+          TAG=$(yq '.[env(SERVICE)].image.tag' "envs/${SRC}/values.yaml")
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          yq -i '.[env(SERVICE)].image.tag = env(TAG)' "envs/${DST}/values.yaml"
+
+      - name: Create Promotion Pull Request
+        uses: peter-evans/create-pull-request@v6
+        with:
+          commit-message: "chore(${{ inputs.target_env }}): promote ${{ inputs.service }} to ${{ steps.tag.outputs.tag }}"
+          branch: "promote/${{ inputs.service }}-${{ inputs.target_env }}"
+          title: "Promote ${{ inputs.service }} (${{ steps.tag.outputs.tag }}) from ${{ inputs.source_env }} to ${{ inputs.target_env }}"
+          body: |
+            Automated promotion of `${{ inputs.service }}` to tag `${{ steps.tag.outputs.tag }}`.
+            Once merged, sync `synapse-${{ inputs.target_env }}` in ArgoCD.
+
