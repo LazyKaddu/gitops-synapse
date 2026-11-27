@@ -1,0 +1,3 @@
+# Helm packaged dependency tarballs (built by CI / ArgoCD)
+charts/**/charts/*.tgz
+charts/**/Chart.lock
