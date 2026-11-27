@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: synapse
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  description: Synapse 3-stage GitOps project (dev, staging, prod)
+  sourceRepos:
+    - "https://github.com/example-org/gitops-synapse.git"
+  destinations:
+    - namespace: synapse-dev
+      server: https://kubernetes.default.svc
+    - namespace: synapse-staging
+      server: https://kubernetes.default.svc
+    - namespace: synapse-prod
+      server: https://kubernetes.default.svc
+    - namespace: argocd
+      server: https://kubernetes.default.svc
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"
+
