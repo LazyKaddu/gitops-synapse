@@ -6,6 +6,17 @@ metadata:
   name: {{ include "common.fullname" . }}
   labels:
     {{- include "common.labels" . | nindent 4 }}
+  {{- $reloaderEnabled := true }}
+  {{- if and .Values.global .Values.global.reloader (hasKey .Values.global.reloader "enabled") }}
+    {{- $reloaderEnabled = .Values.global.reloader.enabled }}
+  {{- end }}
+  {{- if and .Values.reloader (hasKey .Values.reloader "enabled") }}
+    {{- $reloaderEnabled = .Values.reloader.enabled }}
+  {{- end }}
+  {{- if $reloaderEnabled }}
+  annotations:
+    reloader.stakater.com/auto: "true"
+  {{- end }}
 spec:
   {{- if not (and .Values.autoscaling .Values.autoscaling.enabled) }}
   replicas: {{ .Values.replicaCount | default 1 }}

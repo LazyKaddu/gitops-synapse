@@ -11,4 +11,6 @@ global:
   externalSecrets:
     secretStoreName: cluster-secret-store
     secretStoreKind: ClusterSecretStore
+  reloader:
+    enabled: true
 
