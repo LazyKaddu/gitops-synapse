@@ -1,0 +1,83 @@
+global:
+  env: dev
+  externalPostgres:
+    host: postgres-dev.internal
+    port: 5432
+    database: synapse_dev
+  externalRedis:
+    host: redis-dev.internal
+    port: 6379
+
+gameserver:
+  replicaCount: 1
+  image:
+    tag: "0.1.0"
+  env:
+    - name: APP_ENV
+      value: "dev"
+    - name: HTTP_PORT
+      value: "8080"
+    - name: GAME_PORT
+      value: "7777"
+
+gateway:
+  replicaCount: 1
+  image:
+    tag: "0.1.0"
+  ingress:
+    enabled: true
+    hosts:
+      - host: api.dev.example.com
+        paths:
+          - path: /
+            pathType: Prefix
+            port: 8080
+  env:
+    - name: APP_ENV
+      value: "dev"
+    - name: PORT
+      value: "8080"
+    - name: PGBOUNCER_HOST
+      value: "synapse-dev-pgbouncer"
+    - name: PGBOUNCER_PORT
+      value: "6432"
+    - name: LIVEKIT_URL
+      value: "http://synapse-dev-livekit-sfu:7880"
+
+pgbouncer:
+  replicaCount: 1
+  image:
+    tag: "0.1.0"
+  poolMode: transaction
+  maxClientConn: 100
+  defaultPoolSize: 20
+
+worker:
+  replicaCount: 1
+  image:
+    tag: "0.1.0"
+  env:
+    - name: APP_ENV
+      value: "dev"
+    - name: METRICS_PORT
+      value: "9090"
+    - name: PGBOUNCER_HOST
+      value: "synapse-dev-pgbouncer"
+    - name: PGBOUNCER_PORT
+      value: "6432"
+
+livekit-sfu:
+  replicaCount: 1
+  hostNetwork: false
+  image:
+    tag: "v1.8.0"
+  logLevel: debug
+  ingress:
+    enabled: true
+    hosts:
+      - host: livekit.dev.example.com
+        paths:
+          - path: /
+            pathType: Prefix
+            port: 7880
+

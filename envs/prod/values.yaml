@@ -1,0 +1,194 @@
+global:
+  env: prod
+  externalPostgres:
+    host: postgres-prod.internal
+    port: 5432
+    database: synapse_prod
+  externalRedis:
+    host: redis-prod.internal
+    port: 6379
+
+gameserver:
+  replicaCount: 3
+  image:
+    tag: "0.1.0"
+  env:
+    - name: APP_ENV
+      value: "prod"
+    - name: HTTP_PORT
+      value: "8080"
+    - name: GAME_PORT
+      value: "7777"
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: 2000m
+      memory: 2Gi
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 20
+    targetCPUUtilizationPercentage: 70
+  pdb:
+    enabled: true
+    minAvailable: 2
+
+gateway:
+  replicaCount: 3
+  image:
+    tag: "0.1.0"
+  ingress:
+    enabled: true
+    hosts:
+      - host: api.example.com
+        paths:
+          - path: /
+            pathType: Prefix
+            port: 8080
+    tls:
+      - hosts:
+          - api.example.com
+        secretName: gateway-prod-tls
+  env:
+    - name: APP_ENV
+      value: "prod"
+    - name: PORT
+      value: "8080"
+    - name: PGBOUNCER_HOST
+      value: "synapse-prod-pgbouncer"
+    - name: PGBOUNCER_PORT
+      value: "6432"
+    - name: LIVEKIT_URL
+      value: "http://synapse-prod-livekit-sfu:7880"
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: 2000m
+      memory: 2Gi
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 15
+    targetCPUUtilizationPercentage: 70
+  pdb:
+    enabled: true
+    minAvailable: 2
+  secret:
+    enabled: false
+  externalSecret:
+    enabled: true
+    data:
+      - secretKey: JWT_SECRET
+        remoteRef:
+          key: synapse/prod/gateway
+          property: jwt_secret
+
+pgbouncer:
+  replicaCount: 3
+  image:
+    tag: "0.1.0"
+  poolMode: transaction
+  maxClientConn: 1000
+  defaultPoolSize: 80
+  pdb:
+    enabled: true
+    minAvailable: 2
+  secret:
+    enabled: false
+  externalSecret:
+    enabled: true
+    data:
+      - secretKey: userlist.txt
+        remoteRef:
+          key: synapse/prod/pgbouncer
+          property: userlist
+
+worker:
+  replicaCount: 3
+  image:
+    tag: "0.1.0"
+  env:
+    - name: APP_ENV
+      value: "prod"
+    - name: METRICS_PORT
+      value: "9090"
+    - name: PGBOUNCER_HOST
+      value: "synapse-prod-pgbouncer"
+    - name: PGBOUNCER_PORT
+      value: "6432"
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: 2000m
+      memory: 2Gi
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 12
+    targetCPUUtilizationPercentage: 70
+  pdb:
+    enabled: true
+    minAvailable: 2
+  secret:
+    enabled: false
+  externalSecret:
+    enabled: true
+    data:
+      - secretKey: WORKER_API_KEY
+        remoteRef:
+          key: synapse/prod/worker
+          property: api_key
+
+livekit-sfu:
+  replicaCount: 3
+  hostNetwork: true
+  image:
+    tag: "v1.8.0"
+  logLevel: warn
+  rtc:
+    portRangeStart: 50000
+    portRangeEnd: 50020
+    useExternalIp: true
+  ingress:
+    enabled: true
+    hosts:
+      - host: livekit.example.com
+        paths:
+          - path: /
+            pathType: Prefix
+            port: 7880
+    tls:
+      - hosts:
+          - livekit.example.com
+        secretName: livekit-prod-tls
+  resources:
+    requests:
+      cpu: 1000m
+      memory: 1Gi
+    limits:
+      cpu: 4000m
+      memory: 4Gi
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 65
+  pdb:
+    enabled: true
+    minAvailable: 2
+  secret:
+    enabled: false
+  externalSecret:
+    enabled: true
+    data:
+      - secretKey: keys.yaml
+        remoteRef:
+          key: synapse/prod/livekit
+          property: keys_yaml
+

@@ -1,0 +1,127 @@
+global:
+  env: staging
+  externalPostgres:
+    host: postgres-staging.internal
+    port: 5432
+    database: synapse_staging
+  externalRedis:
+    host: redis-staging.internal
+    port: 6379
+
+gameserver:
+  replicaCount: 2
+  image:
+    tag: "0.1.0"
+  env:
+    - name: APP_ENV
+      value: "staging"
+    - name: HTTP_PORT
+      value: "8080"
+    - name: GAME_PORT
+      value: "7777"
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 75
+
+gateway:
+  replicaCount: 2
+  image:
+    tag: "0.1.0"
+  ingress:
+    enabled: true
+    hosts:
+      - host: api.staging.example.com
+        paths:
+          - path: /
+            pathType: Prefix
+            port: 8080
+    tls:
+      - hosts:
+          - api.staging.example.com
+        secretName: gateway-staging-tls
+  env:
+    - name: APP_ENV
+      value: "staging"
+    - name: PORT
+      value: "8080"
+    - name: PGBOUNCER_HOST
+      value: "synapse-staging-pgbouncer"
+    - name: PGBOUNCER_PORT
+      value: "6432"
+    - name: LIVEKIT_URL
+      value: "http://synapse-staging-livekit-sfu:7880"
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 75
+
+pgbouncer:
+  replicaCount: 2
+  image:
+    tag: "0.1.0"
+  poolMode: transaction
+  maxClientConn: 300
+  defaultPoolSize: 40
+
+worker:
+  replicaCount: 2
+  image:
+    tag: "0.1.0"
+  env:
+    - name: APP_ENV
+      value: "staging"
+    - name: METRICS_PORT
+      value: "9090"
+    - name: PGBOUNCER_HOST
+      value: "synapse-staging-pgbouncer"
+    - name: PGBOUNCER_PORT
+      value: "6432"
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 75
+
+livekit-sfu:
+  replicaCount: 2
+  hostNetwork: false
+  image:
+    tag: "v1.8.0"
+  logLevel: info
+  ingress:
+    enabled: true
+    hosts:
+      - host: livekit.staging.example.com
+        paths:
+          - path: /
+            pathType: Prefix
+            port: 7880
+    tls:
+      - hosts:
+          - livekit.staging.example.com
+        secretName: livekit-staging-tls
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: 2000m
+      memory: 2Gi
+
