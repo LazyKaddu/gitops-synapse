@@ -18,6 +18,7 @@ A modular 3-stage (`dev` → `staging` → `prod`) Helm + ArgoCD GitOps pipeline
 ├── argocd/
 │   ├── project.yaml          # AppProject scoping namespaces & repos
 │   ├── applicationset.yaml   # ApplicationSet for dev (auto-sync), staging & prod (manual)
+│   ├── reloader.yaml         # Stakater Reloader for automatic rolling restarts on Secret/ConfigMap changes
 │   └── bootstrap.yaml        # Root App-of-Apps bootstrap manifest
 ├── charts/
 │   ├── common/               # Shared Helm library chart (Deployment, Service, HPA, PDB, etc.)
