@@ -1,0 +1,83 @@
+enabled: true
+replicaCount: 1
+
+image:
+  repository: docker.io/example-org/worker
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+ports:
+  - name: metrics
+    containerPort: 9090
+    protocol: TCP
+
+service:
+  enabled: true
+  type: ClusterIP
+  ports:
+    - name: metrics
+      port: 9090
+      targetPort: 9090
+      protocol: TCP
+
+env:
+  - name: APP_ENV
+    value: "dev"
+  - name: METRICS_PORT
+    value: "9090"
+  - name: PGBOUNCER_HOST
+    value: "synapse-pgbouncer"
+  - name: PGBOUNCER_PORT
+    value: "6432"
+
+envFrom:
+  - secretRef:
+      name: '{{ include "common.fullname" . }}-secret'
+      optional: true
+
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: metrics
+  initialDelaySeconds: 10
+  periodSeconds: 15
+
+readinessProbe:
+  httpGet:
+    path: /readyz
+    port: metrics
+  initialDelaySeconds: 5
+  periodSeconds: 10
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 8
+  targetCPUUtilizationPercentage: 75
+
+pdb:
+  enabled: false
+  minAvailable: 1
+
+secret:
+  enabled: true
+  stringData:
+    WORKER_API_KEY: "placeholder-dev-worker-key"
+
+externalSecret:
+  enabled: false
+  data: []
+

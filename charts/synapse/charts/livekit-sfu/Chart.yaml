@@ -1,0 +1,12 @@
+apiVersion: v2
+name: livekit-sfu
+description: Synapse LiveKit SFU subchart using official livekit/livekit-server image
+type: application
+version: 0.1.0
+appVersion: "v1.8.0"
+
+dependencies:
+  - name: common
+    version: "0.1.0"
+    repository: "file://../../../common"
+

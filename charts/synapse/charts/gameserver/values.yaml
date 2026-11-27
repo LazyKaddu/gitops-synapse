@@ -1,0 +1,82 @@
+enabled: true
+replicaCount: 1
+
+image:
+  repository: docker.io/example-org/gameserver
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+ports:
+  - name: game-udp
+    containerPort: 7777
+    protocol: UDP
+  - name: http
+    containerPort: 8080
+    protocol: TCP
+
+service:
+  enabled: true
+  type: ClusterIP
+  ports:
+    - name: game-udp
+      port: 7777
+      targetPort: 7777
+      protocol: UDP
+    - name: http
+      port: 8080
+      targetPort: 8080
+      protocol: TCP
+
+env:
+  - name: APP_ENV
+    value: "dev"
+  - name: HTTP_PORT
+    value: "8080"
+  - name: GAME_PORT
+    value: "7777"
+
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: http
+  initialDelaySeconds: 10
+  periodSeconds: 15
+
+readinessProbe:
+  httpGet:
+    path: /readyz
+    port: http
+  initialDelaySeconds: 5
+  periodSeconds: 10
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 75
+
+pdb:
+  enabled: false
+  minAvailable: 1
+
+secret:
+  enabled: false
+  stringData: {}
+
+externalSecret:
+  enabled: false
+  data: []
+

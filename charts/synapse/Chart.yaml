@@ -1,0 +1,27 @@
+apiVersion: v2
+name: synapse
+description: Umbrella Helm chart for the Synapse 5-service platform
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+
+dependencies:
+  - name: common
+    version: "0.1.0"
+    repository: "file://../common"
+  - name: gameserver
+    version: "0.1.0"
+    repository: "file://./charts/gameserver"
+  - name: gateway
+    version: "0.1.0"
+    repository: "file://./charts/gateway"
+  - name: pgbouncer
+    version: "0.1.0"
+    repository: "file://./charts/pgbouncer"
+  - name: worker
+    version: "0.1.0"
+    repository: "file://./charts/worker"
+  - name: livekit-sfu
+    version: "0.1.0"
+    repository: "file://./charts/livekit-sfu"
+

@@ -1,0 +1,97 @@
+enabled: true
+replicaCount: 1
+
+image:
+  repository: docker.io/example-org/gateway
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+ports:
+  - name: http
+    containerPort: 8080
+    protocol: TCP
+
+service:
+  enabled: true
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      protocol: TCP
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations: {}
+  hosts:
+    - host: api.dev.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+          port: 8080
+  tls: []
+
+env:
+  - name: APP_ENV
+    value: "dev"
+  - name: PORT
+    value: "8080"
+  - name: PGBOUNCER_HOST
+    value: "synapse-pgbouncer"
+  - name: PGBOUNCER_PORT
+    value: "6432"
+  - name: LIVEKIT_URL
+    value: "http://synapse-livekit-sfu:7880"
+
+envFrom:
+  - secretRef:
+      name: '{{ include "common.fullname" . }}-secret'
+      optional: true
+
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: http
+  initialDelaySeconds: 10
+  periodSeconds: 15
+
+readinessProbe:
+  httpGet:
+    path: /readyz
+    port: http
+  initialDelaySeconds: 5
+  periodSeconds: 10
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 75
+
+pdb:
+  enabled: false
+  minAvailable: 1
+
+secret:
+  enabled: true
+  stringData:
+    JWT_SECRET: "placeholder-dev-jwt-secret"
+
+externalSecret:
+  enabled: false
+  data: []
+

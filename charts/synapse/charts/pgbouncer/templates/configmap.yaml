@@ -1,0 +1,23 @@
+{{- if ne (.Values.enabled | toString) "false" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "common.fullname" . }}-config
+  labels:
+    {{- include "common.labels" . | nindent 4 }}
+data:
+  pgbouncer.ini: |
+    [databases]
+    {{ .Values.global.externalPostgres.database | default "synapse" }} = host={{ .Values.global.externalPostgres.host }} port={{ .Values.global.externalPostgres.port | default 5432 }} dbname={{ .Values.global.externalPostgres.database | default "synapse" }}
+
+    [pgbouncer]
+    listen_addr = 0.0.0.0
+    listen_port = 6432
+    auth_type = md5
+    auth_file = /etc/pgbouncer/secrets/userlist.txt
+    pool_mode = {{ .Values.poolMode | default "transaction" }}
+    max_client_conn = {{ .Values.maxClientConn | default 200 }}
+    default_pool_size = {{ .Values.defaultPoolSize | default 25 }}
+    admin_users = postgres
+{{- end }}
+

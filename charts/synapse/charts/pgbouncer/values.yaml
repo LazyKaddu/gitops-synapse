@@ -1,0 +1,84 @@
+enabled: true
+replicaCount: 1
+
+image:
+  repository: docker.io/example-org/pgbouncer
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+poolMode: transaction
+maxClientConn: 200
+defaultPoolSize: 25
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+ports:
+  - name: pgbouncer
+    containerPort: 6432
+    protocol: TCP
+
+service:
+  enabled: true
+  type: ClusterIP
+  ports:
+    - name: pgbouncer
+      port: 6432
+      targetPort: 6432
+      protocol: TCP
+
+livenessProbe:
+  tcpSocket:
+    port: pgbouncer
+  initialDelaySeconds: 10
+  periodSeconds: 15
+
+readinessProbe:
+  tcpSocket:
+    port: pgbouncer
+  initialDelaySeconds: 5
+  periodSeconds: 10
+
+volumeMounts:
+  - name: config
+    mountPath: /etc/pgbouncer/pgbouncer.ini
+    subPath: pgbouncer.ini
+    readOnly: true
+  - name: secrets
+    mountPath: /etc/pgbouncer/secrets
+    readOnly: true
+
+volumes:
+  - name: config
+    configMap:
+      name: '{{ include "common.fullname" . }}-config'
+  - name: secrets
+    secret:
+      secretName: '{{ include "common.fullname" . }}-secret'
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
+
+autoscaling:
+  enabled: false
+
+pdb:
+  enabled: false
+  minAvailable: 1
+
+secret:
+  enabled: true
+  stringData:
+    userlist.txt: '"postgres" "placeholder-md5-or-password"'
+
+externalSecret:
+  enabled: false
+  data: []
+

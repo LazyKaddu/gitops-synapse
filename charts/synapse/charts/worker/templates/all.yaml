@@ -1,0 +1,16 @@
+{{- include "common.serviceaccount" . }}
+---
+{{- include "common.configmap" . }}
+---
+{{- include "common.secret" . }}
+---
+{{- include "common.externalsecret" . }}
+---
+{{- include "common.deployment" . }}
+---
+{{- include "common.service" . }}
+---
+{{- include "common.hpa" . }}
+---
+{{- include "common.pdb" . }}
+

@@ -1,0 +1,21 @@
+{{- if ne (.Values.enabled | toString) "false" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "common.fullname" . }}-config
+  labels:
+    {{- include "common.labels" . | nindent 4 }}
+data:
+  livekit.yaml: |
+    port: 7880
+    log_level: {{ .Values.logLevel | default "info" }}
+    rtc:
+      tcp_port: 7881
+      port_range_start: {{ .Values.rtc.portRangeStart | default 50000 }}
+      port_range_end: {{ .Values.rtc.portRangeEnd | default 50020 }}
+      use_external_ip: {{ .Values.rtc.useExternalIp | default false }}
+    redis:
+      address: "{{ .Values.global.externalRedis.host }}:{{ .Values.global.externalRedis.port | default 6379 }}"
+    key_file: /etc/livekit/secrets/keys.yaml
+{{- end }}
+

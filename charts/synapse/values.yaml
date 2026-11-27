@@ -1,0 +1,14 @@
+global:
+  env: dev
+  imagePullSecrets: []
+  externalPostgres:
+    host: postgres.example.internal
+    port: 5432
+    database: synapse
+  externalRedis:
+    host: redis.example.internal
+    port: 6379
+  externalSecrets:
+    secretStoreName: cluster-secret-store
+    secretStoreKind: ClusterSecretStore
+
